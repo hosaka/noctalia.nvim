@@ -10,16 +10,16 @@ It is built on [tokyonight.nvim](https://github.com/folke/tokyonight.nvim) highl
     <th>Noctalia (light)</th>
   </tr>
   <tr>
-    <td width="50%"><img src="screenshots/noctalia-dark.png" /></td>
-    <td width="50%"><img src="screenshots/noctalia-light.png" /></td>
+    <td width="50%"><img alt="noctalia-dark" src="https://github.com/user-attachments/assets/a87d4f41-df42-417f-a5a4-793d881a3c24" /></td>
+    <td width="50%"><img alt="noctalia-light" src="https://github.com/user-attachments/assets/cbf72228-f7b0-4c5c-bd43-42f7cd9b5351" /></td>
   </tr>
   <tr>
     <th>Tokyo-Night (dark)</th>
     <th>Tokyo-Night (light)</th>
   </tr>
   <tr>
-    <td width="50%"><img src="screenshots/tokyo-night-dark.png" /></td>
-    <td width="50%"><img src="screenshots/tokyo-night-light.png" /></td>
+    <td width="50%"><img alt="tokyo-night-dark" src="https://github.com/user-attachments/assets/1c0580c0-1610-4c2b-bcbb-60ed971c98a6" /></td>
+    <td width="50%"><img alt="tokyo-night-light" src="https://github.com/user-attachments/assets/27ef1ced-bc9c-438d-bb77-2a5af70286cf" /></td>
   </tr>
 </table>
 
@@ -32,32 +32,32 @@ It is built on [tokyonight.nvim](https://github.com/folke/tokyonight.nvim) highl
     <th>Catppuccin (light)</th>
   </tr>
   <tr>
-    <td width="50%"><img src="screenshots/catppuccin-dark.png" /></td>
-    <td width="50%"><img src="screenshots/catppuccin-light.png" /></td>
+    <td width="50%"><img alt="catppuccin-dark" src="https://github.com/user-attachments/assets/4466db7f-f1b8-4d9b-a8f2-8d03ecec4ee5" /></td>
+    <td width="50%"><img alt="catppuccin-light" src="https://github.com/user-attachments/assets/3a22c395-af57-4b0d-8641-827b023e2090" /></td>
   </tr>
   <tr>
     <th>Gruvbox (dark)</th>
     <th>Gruvbox (light)</th>
   </tr>
   <tr>
-    <td width="50%"><img src="screenshots/gruvbox-dark.png" /></td>
-    <td width="50%"><img src="screenshots/gruvbox-light.png" /></td>
+    <td width="50%"><img alt="gruvbox-dark" src="https://github.com/user-attachments/assets/05ce229b-a5a2-4cb4-834b-ac17850bb4e6" /></td>
+    <td width="50%"><img alt="gruvbox-light" src="https://github.com/user-attachments/assets/ed3c5368-54f8-4ec9-ad48-624c7a345c83" /></td>
   </tr>
   <tr>
     <th>Kanagawa (dark)</th>
     <th>Kanagawa (light)</th>
   </tr>
   <tr>
-    <td width="50%"><img src="screenshots/kanagawa-dark.png" /></td>
-    <td width="50%"><img src="screenshots/kanagawa-light.png" /></td>
+    <td width="50%"><img alt="kanagawa-dark" src="https://github.com/user-attachments/assets/8982435c-36e5-47c4-af53-f0f6e79e2260" /></td>
+    <td width="50%"><img alt="kanagawa-light" src="https://github.com/user-attachments/assets/e3bb3f68-498a-46cd-bb93-61b579cffb41" /></td>
   </tr>
   <tr>
     <th>Nord (dark)</th>
     <th>Nord (light)</th>
   </tr>
   <tr>
-    <td width="50%"><img src="screenshots/nord-dark.png" /></td>
-    <td width="50%"><img src="screenshots/nord-light.png" /></td>
+    <td width="50%"><img alt="nord-dark" src="https://github.com/user-attachments/assets/0a932b97-14ae-4fda-8bc2-6a8cd0594697" /></td>
+    <td width="50%"><img alt="nord-light" src="https://github.com/user-attachments/assets/e70636b6-a9e1-4c67-8ca6-cbf2ee4efbc0" /></td>
   </tr>
 </table>
 
