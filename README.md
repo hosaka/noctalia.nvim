@@ -189,6 +189,11 @@ scripts/sync-groups.sh [path/to/tokyonight.nvim] # sync highlight groups from to
 scripts/screenshots.sh [path/to/mini.nvim]       # regenerate screenshots/
 ```
 
+## Mirrors
+This repository is hosted on <img src="https://codeberg.org/delightful-commons/delightful-humane-design/raw/branch/main/logo/forgejo.svg" width="16"/>[Forgejo](https://code.hosaka.cc/hosaka/noctalia.nvim) which mirrors to the following git forges:
+- [<img src="https://codeberg.org/delightful-commons/delightful-humane-design/raw/branch/main/logo/codeberg.svg" width="16"/>](https://codeberg.org/hosaka/noctalia.nvim) - https://codeberg.org/hosaka/noctalia.nvim
+- [<img src="https://codeberg.org/delightful-commons/delightful-humane-design/raw/branch/main/logo/github.svg" width="16"/>](https://github.com/hosaka/noctalia.nvim) - https://github.com/hosaka/noctalia.nvim
+
 ## License
 
 Apache-2.0. Highlight groups, color derivations and themes come from tokyonight.nvim by Folke Lemaitre. See [NOTICE](NOTICE).
