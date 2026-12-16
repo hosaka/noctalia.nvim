@@ -1,0 +1,13 @@
+noctalia.nvim
+
+This project includes code from tokyonight.nvim
+(https://github.com/folke/tokyonight.nvim) by Folke Lemaitre and contributors,
+licensed under the Apache License, Version 2.0 (see LICENSE).
+
+- lua/noctalia/groups/*.lua, except init.lua, are copied from
+  lua/tokyonight/groups with `tokyonight` renamed to `noctalia`. The upstream
+  commit is recorded in lua/noctalia/groups/UPSTREAM.
+- lua/noctalia/{config,colors,theme,util,types}.lua, lua/noctalia/groups/init.lua
+  and the lualine, barbecue and lightline themes are modified from their
+  tokyonight.nvim counterparts, the first line of each file says which.
+- lua/noctalia/reference.lua holds tokyonight.nvim's night and day palettes.

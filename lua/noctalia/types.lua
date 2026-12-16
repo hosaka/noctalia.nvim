@@ -1,0 +1,74 @@
+-- Modified from tokyonight.nvim (lua/tokyonight/types.lua), Apache-2.0; see NOTICE.
+
+---@class noctalia.Highlight: vim.api.keyset.highlight
+---@field style? vim.api.keyset.highlight
+
+---@alias noctalia.Highlights table<string,noctalia.Highlight|string>
+
+---@alias noctalia.HighlightsFn fun(colors: noctalia.ColorScheme, opts:noctalia.Config):noctalia.Highlights
+
+---@class noctalia.Cache
+---@field groups noctalia.Highlights
+---@field inputs table
+
+--- Palette file rendered by Noctalia from templates/palette.lua.
+---@class noctalia.Data
+---@field mode "dark"|"light" Noctalia's current mode
+---@field dark table<string, string> Noctalia color tokens for dark mode
+---@field light table<string, string> Noctalia color tokens for light mode
+
+--- tokyonight-shaped palette the highlight groups are written against.
+---@class noctalia.Palette
+---@field bg string
+---@field bg_dark string
+---@field bg_dark1 string
+---@field bg_highlight string
+---@field blue string
+---@field blue0 string
+---@field blue1 string
+---@field blue2 string
+---@field blue5 string
+---@field blue6 string
+---@field blue7 string
+---@field comment string
+---@field cyan string
+---@field dark3 string
+---@field dark5 string
+---@field fg string
+---@field fg_dark string
+---@field fg_gutter string
+---@field green string
+---@field green1 string
+---@field green2 string
+---@field magenta string
+---@field magenta2 string
+---@field orange string
+---@field purple string
+---@field red string
+---@field red1 string
+---@field teal string
+---@field terminal_black string
+---@field yellow string
+---@field git {add: string, change: string, delete: string, ignore?: string}
+
+---@class noctalia.ColorScheme: noctalia.Palette
+---@field none "NONE"
+---@field black string
+---@field border string
+---@field border_highlight string
+---@field bg_popup string
+---@field bg_statusline string
+---@field bg_sidebar string
+---@field bg_float string
+---@field bg_visual string
+---@field bg_search string
+---@field fg_sidebar string
+---@field fg_float string
+---@field error string
+---@field todo string
+---@field warning string
+---@field info string
+---@field hint string
+---@field diff {add: string, delete: string, change: string, text: string}
+---@field rainbow string[]
+---@field terminal table<string, string>
