@@ -1,0 +1,55 @@
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Test (Neovim ${{ matrix.nvim }})
+    runs-on: linux-amd64
+    timeout-minutes: 15
+    container:
+      image: docker.io/library/node:24-bookworm@sha256:6b33b0be1647d1a577f9cebb6c8fc2587cc02c98c9956af8d0289df1791a3d10
+    strategy:
+      fail-fast: false
+      matrix:
+        # the oldest supported release and the latest one
+        nvim: [v0.10.4, stable]
+
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Neovim
+        env:
+          NVIM_VERSION: ${{ matrix.nvim }}
+        run: |
+          curl -fsSL "https://github.com/neovim/neovim/releases/download/$NVIM_VERSION/nvim-linux-x86_64.tar.gz" |
+            tar -xz -C /opt
+          echo /opt/nvim-linux-x86_64/bin >>"$GITHUB_PATH"
+
+      # The tests compare the highlights with tokyonight.nvim at the commit the groups were synced from.
+      - name: Fetch tokyonight.nvim
+        run: |
+          git init --quiet /tmp/tokyonight.nvim
+          git -C /tmp/tokyonight.nvim fetch --quiet --depth 1 https://github.com/folke/tokyonight.nvim \
+            "$(cat lua/noctalia/groups/UPSTREAM)"
+          git -C /tmp/tokyonight.nvim checkout --quiet FETCH_HEAD
+
+      - name: Run tests
+        env:
+          TOKYONIGHT: /tmp/tokyonight.nvim
+        run: |
+          nvim --version | head -1
+          tests/run.sh

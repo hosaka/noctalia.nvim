@@ -1,0 +1,130 @@
+# Syncs the highlight groups from tokyonight.nvim every week with scripts/sync-groups.sh,
+# and opens a pull request (or updates the open one) when group files changed upstream or
+# files ported by hand need porting. The Test workflow then runs on that pull request.
+#
+# Needs a SYNC_TOKEN secret: an access token with the write:repository scope. The automatic
+# token would do for pushing, but pushes and pull requests made with it start no workflows,
+# so the pull request would get no tests.
+name: Sync tokyonight.nvim
+
+on:
+  schedule:
+    - cron: "23 6 * * 1" # Mondays
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BASE: main
+  BRANCH: sync/tokyonight
+  EMAIL: noreply@code.hosaka.cc
+
+jobs:
+  sync:
+    name: Sync groups
+    runs-on: linux-amd64
+    timeout-minutes: 15
+    container:
+      image: docker.io/library/node:24-bookworm@sha256:6b33b0be1647d1a577f9cebb6c8fc2587cc02c98c9956af8d0289df1791a3d10
+
+    steps:
+      - name: Check for the access token
+        env:
+          TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Add a SYNC_TOKEN secret: an access token with the write:repository scope."
+            exit 1
+          fi
+
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BASE }}
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Sync groups from tokyonight.nvim
+        id: sync
+        run: |
+          git clone --quiet --filter=blob:none https://github.com/folke/tokyonight.nvim /tmp/tokyonight.nvim
+          scripts/sync-groups.sh /tmp/tokyonight.nvim | tee /tmp/report.md
+
+      # A new upstream commit that touches neither group files nor files ported by hand only
+      # moves UPSTREAM: not worth a pull request.
+      - name: Check for changes
+        id: check
+        env:
+          TO_PORT: ${{ steps.sync.outputs.to_port }}
+        run: |
+          if [ -n "$(git status --porcelain -- . ':(exclude)lua/noctalia/groups/UPSTREAM')" ] || [ "$TO_PORT" != 0 ]; then
+            echo "changed=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "Nothing to sync: no group file or file ported by hand changed upstream."
+          fi
+
+      - name: Install jq
+        if: steps.check.outputs.changed == 'true'
+        run: apt-get update -qq && apt-get install -qq -y --no-install-recommends jq >/dev/null
+
+      - name: Open or update the pull request
+        if: steps.check.outputs.changed == 'true'
+        env:
+          TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          api=$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY
+          upstream=$(cat lua/noctalia/groups/UPSTREAM)
+          title="Sync highlight groups from tokyonight.nvim ${upstream:0:7}"
+
+          pr=$(curl -fsS --fail-with-body -H "Authorization: token $TOKEN" \
+            "$api/pulls?state=open&base=$BASE&head=$BRANCH&limit=50" |
+            jq -r --arg branch "$BRANCH" '[.[] | select(.head.ref == $branch)][0].number // empty')
+          remote=$(git rev-parse -q --verify "refs/remotes/origin/$BRANCH" || true)
+
+          # Commits not made by this job are hand ports, which a force push would lose.
+          if [ -n "$pr" ] && [ -n "$remote" ] && grep -qvxF "$EMAIL" < <(git log --format=%ae "origin/$BASE..$remote"); then
+            echo "::notice::Pull request #$pr has commits not made by this job, leaving it alone."
+            exit 0
+          fi
+
+          git config user.name "tokyonight.nvim[bot]"
+          git config user.email "$EMAIL"
+          git switch --quiet -C "$BRANCH"
+          git add --all
+          git commit --quiet --file - <<EOF
+          $title
+
+          $(cat /tmp/report.md)
+          EOF
+
+          if [ -n "$pr" ] && git diff --quiet "$remote" HEAD; then
+            echo "Pull request #$pr already has these changes."
+            exit 0
+          fi
+          # An empty lease means the branch must not exist yet.
+          git push --quiet --force-with-lease="refs/heads/$BRANCH:$remote" origin "HEAD:refs/heads/$BRANCH"
+
+          body=$(cat <<EOF
+          Weekly sync of the highlight groups from [tokyonight.nvim](https://github.com/folke/tokyonight.nvim), by \`.forgejo/workflows/sync-groups.yml\`.
+
+          $(cat /tmp/report.md)
+
+          The tests compare the result with tokyonight.nvim at ${upstream:0:7}. If they fail, or files ported by hand are listed above, port those changes on this branch before merging: once the branch has commits of yours, the weekly job leaves it alone.
+          EOF
+          )
+          if [ -n "$pr" ]; then
+            jq -n --arg title "$title" --arg body "$body" '{$title, $body}' |
+              curl -fsS --fail-with-body -X PATCH -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
+                --data @- "$api/pulls/$pr" >/dev/null
+            echo "Updated $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pulls/$pr"
+          else
+            url=$(jq -n --arg title "$title" --arg body "$body" --arg head "$BRANCH" --arg base "$BASE" \
+              '{$title, $body, $head, $base}' |
+              curl -fsS --fail-with-body -X POST -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
+                --data @- "$api/pulls" | jq -r .html_url)
+            echo "Opened $url"
+          fi
