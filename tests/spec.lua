@@ -59,17 +59,63 @@ test("transfer reproduces tokyonight's palettes from Noctalia's Tokyo-Night pale
   end
 end)
 
-test("accents of every fixture palette reach the minimum contrast", function()
+test("text colors of every fixture palette reach the minimum contrast", function()
   local transfer = require("noctalia.transfer")
+  local min = require("noctalia.config").defaults.min_contrast
   for name in vim.fs.dir(fixtures) do
     for _, bg in ipairs({ "dark", "light" }) do
-      local out = transfer.palette(dofile(fixtures .. "/" .. name)[bg], bg)
-      for _, accent in ipairs(transfer.accents) do
-        local c = lch.contrast(out[accent], out.bg)
-        assert(c >= transfer.min_contrast, ("%s %s %s: %.2f"):format(name, bg, accent, c))
+      local out = transfer.palette(dofile(fixtures .. "/" .. name)[bg], bg, min)
+      local slots = vim.list_extend(vim.deepcopy(transfer.accents), transfer.extras)
+      for _, slot in ipairs(slots) do
+        local a, b = slot:match("^(%w+)%.(%w+)$")
+        local hex = a and out[a][b] or out[slot]
+        for _, against in ipairs(transfer.background_extras[slot] and {} or { "bg", "bg_dark" }) do
+          local c = lch.contrast(hex, out[against])
+          assert(c >= min - 0.01, ("%s %s %s on %s: %.2f"):format(name, bg, slot, against, c))
+        end
       end
     end
   end
+end)
+
+test("every highlight's text is readable on its own background", function()
+  local groups = require("noctalia.groups")
+  local min = require("noctalia.config").defaults.min_contrast
+  for name in vim.fs.dir(fixtures) do
+    for _, bg in ipairs({ "dark", "light" }) do
+      noctalia.setup({ palette_path = fixtures .. "/" .. name, cache = false, follow_mode = false })
+      local colors, opts = require("noctalia.colors").setup({ background = bg })
+      local dim = {}
+      for _, slot in ipairs(groups.dim_slots) do
+        dim[type(colors[slot]) == "string" and colors[slot]:lower() or slot] = true
+      end
+      local hls = groups.setup(colors, opts)
+      local checked = 0
+      for group, hl in pairs(hls) do
+        local fg, bg_ = type(hl.fg) == "string" and hl.fg:lower(), type(hl.bg) == "string" and hl.bg:lower()
+        local line = vim.iter(groups.line_patterns):any(function(pattern)
+          return group:find(pattern, 1, true) ~= nil
+        end)
+        if
+          fg
+          and bg_
+          and fg:match("^#")
+          and bg_:match("^#")
+          and fg ~= bg_
+          and not dim[fg]
+          and not hl.link
+          and not line
+        then
+          local c = lch.contrast(fg, bg_)
+          assert(c >= min - 0.01, ("%s %s %s: %s on %s is %.2f"):format(name, bg, group, fg, bg_, c))
+          checked = checked + 1
+        end
+      end
+      assert(checked > 50, "only " .. checked .. " highlights checked")
+    end
+  end
+  local nord = dofile(fixtures .. "/nord.lua")
+  assert(nord.light, "nord fixture")
 end)
 
 test("every fixture palette loads in both modes", function()
@@ -251,7 +297,12 @@ if tokyonight and tokyonight ~= "" then
       vim.o.background = bg
       require("tokyonight").load({ style = style, cache = false })
       local want = snapshot()
-      noctalia.setup({ palette_path = fixtures .. "/tokyo-night.lua", cache = false, follow_mode = false })
+      noctalia.setup({
+        palette_path = fixtures .. "/tokyo-night.lua",
+        cache = false,
+        follow_mode = false,
+        min_contrast = 0,
+      })
       vim.o.background = bg
       vim.cmd.colorscheme("noctalia")
       local got = snapshot()

@@ -57,16 +57,17 @@ vim.cmd.colorscheme("noctalia")
 vim.cmd.edit("lua/noctalia/transfer.lua")
 local buf = vim.api.nvim_get_current_buf()
 MiniDiff.set_ref_text(buf, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
-local function line_of(text)
+-- 1-based number of the first line starting with `prefix`.
+local function line_of(prefix)
   for i, l in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
-    if l == text then
+    if vim.startswith(l, prefix) then
       return i
     end
   end
-  error("not found: " .. text)
+  error("transfer.lua has no line starting with: " .. prefix)
 end
 -- An edited comment, a removed blank line and a line being typed.
-local l = line_of("  -- The neighbouring accents (A before, B after) around d's hue.")
+local l = line_of("  -- The neighbouring accents")
 vim.api.nvim_buf_set_lines(
   buf,
   l - 1,
@@ -74,9 +75,9 @@ vim.api.nvim_buf_set_lines(
   false,
   { "  -- The accents on either side of d's hue: A before it, B after it." }
 )
-l = line_of("function M.palette(tokens, background)")
-vim.api.nvim_buf_set_lines(buf, l - 6, l - 5, false, {})
-l = line_of('  local ref = require("noctalia.reference")[background]')
+l = line_of("--- Builds a tokyonight-shaped palette") -- the blank line before its doc comment
+vim.api.nvim_buf_set_lines(buf, l - 2, l - 1, false, {})
+l = line_of('  local ref = require("noctalia.reference")')
 vim.api.nvim_buf_set_lines(buf, l, l, false, { "  local contrast = lch." })
 
 vim.fn.setreg("/", "\\<warp\\>")

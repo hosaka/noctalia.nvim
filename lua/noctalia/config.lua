@@ -18,6 +18,12 @@ M.defaults = {
   follow_mode = true,
   -- Reload when Noctalia signals SIGUSR1 after rewriting the palette.
   live_reload = true,
+  -- Minimum WCAG contrast for text: syntax colors against the editor and popup
+  -- backgrounds, and any highlight's text against its own background (inline
+  -- code, tabs, ...). Colors below it are darkened or lightened until they
+  -- reach it; intentionally dim text (line numbers, inactive tabs) is left as
+  -- is. 0 keeps tokyonight's exact colors with the Tokyo-Night palette.
+  min_contrast = 3,
   transparent = false, -- Enable this to disable setting the background color
   terminal_colors = true, -- Configure the colors used when opening a `:terminal` in Neovim
   styles = {

@@ -94,6 +94,52 @@ end
 
 ---@param colors noctalia.ColorScheme
 ---@param opts noctalia.Config
+-- Palette slots whose text is dim on purpose, left alone by M.readable.
+-- stylua: ignore
+M.dim_slots = {
+  "fg_gutter", "dark3", "dark5", "comment", "terminal_black", "border", "black",
+  "bg", "bg_dark", "bg_dark1", "bg_highlight", "bg_float", "bg_sidebar", "bg_statusline", "bg_popup",
+}
+
+-- Groups drawing lines rather than text, often faded on purpose: left alone by M.readable.
+M.line_patterns = { "Border", "Separator", "Split", "Indent", "Scroll" }
+
+--- Moves the text color of every highlight that has both colors set until it has
+--- `min` contrast against its own background. Text in a dim color (line numbers,
+--- inactive tabs and statuslines) stays dim, text the same color as its
+--- background stays hidden, and borders and separators keep their colors.
+---@param groups noctalia.Highlights
+---@param colors noctalia.ColorScheme
+---@param min number
+function M.readable(groups, colors, min)
+  if min <= 0 then
+    return
+  end
+  local lch = require("noctalia.oklch")
+  local dim = {}
+  for _, slot in ipairs(M.dim_slots) do
+    if type(colors[slot]) == "string" then
+      dim[colors[slot]:lower()] = true
+    end
+  end
+  local function hex(v)
+    return type(v) == "string" and v:match("^#%x%x%x%x%x%x$") and v:lower() or nil
+  end
+  local function line(name)
+    for _, pattern in ipairs(M.line_patterns) do
+      if name:find(pattern, 1, true) then
+        return true
+      end
+    end
+  end
+  for name, hl in pairs(groups) do
+    local fg, bg = hex(hl.fg), hex(hl.bg)
+    if fg and bg and fg ~= bg and not dim[fg] and not hl.reverse and not hl.link and not line(name) then
+      hl.fg = lch.ensure_contrast(fg, { bg }, min)
+    end
+  end
+end
+
 function M.setup(colors, opts)
   local groups = {
     base = true,
@@ -147,7 +193,12 @@ function M.setup(colors, opts)
     plugins = names,
     version = Config.version,
     groups = Util.groups_fingerprint(),
-    opts = { transparent = opts.transparent, styles = opts.styles, dim_inactive = opts.dim_inactive },
+    opts = {
+      transparent = opts.transparent,
+      styles = opts.styles,
+      dim_inactive = opts.dim_inactive,
+      min_contrast = opts.min_contrast,
+    },
   }
 
   local ret = cache and vim.deep_equal(inputs, cache.inputs) and cache.groups
@@ -161,6 +212,7 @@ function M.setup(colors, opts)
       end
     end
     Util.resolve(ret)
+    M.readable(ret, colors, opts.min_contrast or 0)
     if opts.cache then
       Util.cache.write(cache_key, { groups = ret, inputs = inputs })
     end

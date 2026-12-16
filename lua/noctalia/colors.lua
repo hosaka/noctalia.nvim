@@ -11,7 +11,7 @@ local M = {}
 function M.palette(opts, background)
   local data = require("noctalia.source").load(opts)
   if data then
-    return require("noctalia.transfer").palette(data[background], background), data
+    return require("noctalia.transfer").palette(data[background], background, opts.min_contrast), data
   end
   return vim.deepcopy(require("noctalia.reference")[background])
 end

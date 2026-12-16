@@ -86,4 +86,36 @@ function M.contrast(hex_a, hex_b)
   return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
 end
 
+--- The color with its lightness moved, away from the backgrounds, until it has at least
+--- `min` WCAG contrast against every one of them; unchanged when it already does. Hue and
+--- chroma are kept (chroma only shrinks to stay in gamut).
+---@param hex string
+---@param bgs string[] backgrounds, all lighter or all darker than the color should end up
+---@param min number
+function M.ensure_contrast(hex, bgs, min)
+  local function enough(h)
+    for _, bg in ipairs(bgs) do
+      if M.contrast(h, bg) < min then
+        return false
+      end
+    end
+    return true
+  end
+  if enough(hex) then
+    return hex
+  end
+  -- Bisect lightness between the color (too close) and black or white (far enough).
+  local c = M.hex_to_oklch(hex)
+  local lo, hi = c.l, M.hex_to_oklch(bgs[1]).l > 0.5 and 0 or 1
+  for _ = 1, 24 do
+    local mid = (lo + hi) / 2
+    if enough(M.oklch_to_hex({ l = mid, c = c.c, h = c.h })) then
+      hi = mid
+    else
+      lo = mid
+    end
+  end
+  return M.oklch_to_hex({ l = hi, c = c.c, h = c.h })
+end
+
 return M

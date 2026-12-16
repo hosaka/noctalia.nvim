@@ -29,11 +29,8 @@ M.max_hue_shift = 100
 -- closer (Gruvbox's dim normal colors in dark mode).
 M.contrast_tolerance = 1.25
 
--- Accents below this WCAG contrast against the background have their lightness
--- moved until they reach it. Only washed-out palettes hit it: Nord's and
--- Dracula's light palettes reuse their dark-mode colors. tokyonight day's
--- lowest accent (red) sits at 3.005.
-M.min_contrast = 3
+-- Extras used as backgrounds (search, diff text), so not held to text contrast.
+M.background_extras = { blue0 = true, blue7 = true }
 
 -- Includes fg_dark and terminal_black: ANSI white and bright black differ in
 -- role between palettes (light Ayu's white is near its background), so they
@@ -90,24 +87,6 @@ local function pick_accent(tokens, name, ref)
   return normal
 end
 
-local function ensure_contrast(hex, bg)
-  if lch.contrast(hex, bg) >= M.min_contrast then
-    return hex
-  end
-  -- Bisect lightness between the color (too close) and black or white (far enough).
-  local c = lch.hex_to_oklch(hex)
-  local lo, hi = c.l, lch.hex_to_oklch(bg).l > 0.5 and 0 or 1
-  for _ = 1, 24 do
-    local mid = (lo + hi) / 2
-    if lch.contrast(lch.oklch_to_hex({ l = mid, c = c.c, h = c.h }), bg) < M.min_contrast then
-      lo = mid
-    else
-      hi = mid
-    end
-  end
-  return lch.oklch_to_hex({ l = hi, c = c.c, h = c.h })
-end
-
 local function transfer_gray(slot, ref, out)
   local d = lch.hex_to_oklch(get(ref, slot))
   local rbg, rfg = lch.hex_to_oklch(ref.bg), lch.hex_to_oklch(ref.fg)
@@ -160,23 +139,28 @@ end
 --- Builds a tokyonight-shaped palette from one mode's Noctalia tokens.
 ---@param tokens table<string, string> Noctalia tokens for a single mode
 ---@param background "dark"|"light"
+---@param min_contrast? number Minimum WCAG contrast of text colors against the editor and
+--- popup/sidebar backgrounds (`bg`, `bg_dark`); 0 or nil keeps the transferred colors as they are.
 ---@return noctalia.Palette
-function M.palette(tokens, background)
+function M.palette(tokens, background, min_contrast)
   local ref = require("noctalia.reference")[background]
   local out = {
     bg = tokens.surface,
     fg = tokens.on_surface,
     git = {},
   }
-  for _, name in ipairs(M.accents) do
-    out[name] = ensure_contrast(pick_accent(tokens, name, ref), out.bg)
-  end
   for _, slot in ipairs(M.grays) do
     out[slot] = transfer_gray(slot, ref, out)
   end
+  local min = min_contrast or 0
+  local bgs = { out.bg, out.bg_dark }
+  for _, name in ipairs(M.accents) do
+    out[name] = lch.ensure_contrast(pick_accent(tokens, name, ref), bgs, min)
+  end
   local warp = build_warp(ref, out)
   for _, slot in ipairs(M.extras) do
-    set(out, slot, transfer_hue(slot, ref, warp))
+    local hex = transfer_hue(slot, ref, warp)
+    set(out, slot, M.background_extras[slot] and hex or lch.ensure_contrast(hex, bgs, min))
   end
   return out
 end

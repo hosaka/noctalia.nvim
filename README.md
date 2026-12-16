@@ -2,7 +2,7 @@
 
 A Neovim colorscheme that follows [Noctalia](https://github.com/noctalia-dev/noctalia). Automatically switch between palettes and dark/light modes in Neovim.
 
-It is built on [tokyonight.nvim](https://github.com/folke/tokyonight.nvim) highlight groups, so it covers the same editor UI, Treesitter, LSP and plugin integrations (mini.nvim, blink.cmp, snacks, telescope, dap, render-markdown and many more). With Noctalia **Tokyo-Night** palette you get tokyonight.nvim night and day styles exactly. Any other palette, including ones generated from a wallpaper, keeps tokyonight structure in that palette colors.
+It is built on [tokyonight.nvim](https://github.com/folke/tokyonight.nvim) highlight groups, so it covers the same editor UI, Treesitter, LSP and plugin integrations (mini.nvim, blink.cmp, snacks, telescope, dap, render-markdown and many more). With Noctalia **Tokyo-Night** palette you get tokyonight.nvim night and day styles (exactly, with `min_contrast = 0`). Any other palette, including ones generated from a wallpaper, keeps tokyonight structure in that palette colors.
 
 <table width="100%">
   <tr>
@@ -125,6 +125,9 @@ require("noctalia").setup({
   follow_mode = true,
   -- Reload when Noctalia template hook sends SIGUSR1.
   live_reload = true,
+  -- Minimum contrast for text. Colors below it are darkened or lightened until they reach it.
+  -- 0 keeps tokyonight.nvim exact colors with the Tokyo-Night palette from Noctalia.
+  min_contrast = 3,
   transparent = false,
   terminal_colors = true, -- :terminal uses Noctalia ANSI colors
   styles = {
@@ -164,9 +167,10 @@ terminal_colors = "standard"
 
 Noctalia renders `templates/palette.lua` into a data file holding every color token for both modes. tokyonight.nvim groups expect its ~30 named colors, this is driven by `lua/noctalia/transfer.lua`:
 
-- `bg`, `fg` and the six accents come from Noctalia `surface`, `on_surface` and ANSI colors (normal, or bright when the normal color contrast is far from tokyonight). Accents with less than 3:1 contrast against the background are darkened or lightened until they reach it.
+- `bg`, `fg` and the six accents come from Noctalia `surface`, `on_surface` and ANSI colors (normal, or bright when the normal color contrast is far from tokyonight).
 - Grays such as `comment`, `fg_dark` and `bg_highlight` sit at the same place on Noctalia background-to-foreground ramp as they do in tokyonight.
-- Extra hues such as `orange`, `teal`, `purple` and the blue shades move with their neighbouring accents on the color wheel: the six accents define how lightness, chroma and hue shift between tokyonight and Noctalia.
+- Extra hues such as `orange`, `teal`, `purple` and the blue shades move with their neighbouring accents: the six accents define how lightness, chroma and hue shift between tokyonight and Noctalia.
+- Syntax colors with less than `min_contrast` (3:1) against the editor or popup background are darkened or lightened until they reach it, and so is any highlight text against its own background (such as inline code or a modified tab). Pale palettes like Nord's light one need this most. Readability comes before matching tokyonight precisely.
 
 ## Commands
 
