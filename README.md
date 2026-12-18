@@ -1,5 +1,9 @@
 # noctalia.nvim
 
+<a href="https://dotfyle.com/plugins/hosaka/noctalia.nvim">
+	<img src="https://dotfyle.com/plugins/hosaka/noctalia.nvim/shield?style=flat" />
+</a>
+
 A Neovim colorscheme that follows [Noctalia](https://github.com/noctalia-dev/noctalia). Automatically switch between palettes and dark/light modes in Neovim.
 
 It is built on [tokyonight.nvim](https://github.com/folke/tokyonight.nvim) highlight groups, so it covers the same editor UI, Treesitter, LSP and plugin integrations (mini.nvim, blink.cmp, snacks, telescope, dap, render-markdown and many more). With Noctalia **Tokyo-Night** palette you get tokyonight.nvim night and day styles (exactly, with `min_contrast = 0`). Any other palette, including ones generated from a wallpaper, keeps tokyonight structure in that palette colors.
