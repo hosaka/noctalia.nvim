@@ -80,7 +80,7 @@ jobs:
           upstream=$(cat lua/noctalia/groups/UPSTREAM)
           title="Sync highlight groups from tokyonight.nvim ${upstream:0:7}"
 
-          pr=$(curl -fsS --fail-with-body -H "Authorization: token $TOKEN" \
+          pr=$(curl -sS --fail-with-body -H "Authorization: token $TOKEN" \
             "$api/pulls?state=open&base=$BASE&head=$BRANCH&limit=50" |
             jq -r --arg branch "$BRANCH" '[.[] | select(.head.ref == $branch)][0].number // empty')
           remote=$(git rev-parse -q --verify "refs/remotes/origin/$BRANCH" || true)
@@ -118,13 +118,13 @@ jobs:
           )
           if [ -n "$pr" ]; then
             jq -n --arg title "$title" --arg body "$body" '{$title, $body}' |
-              curl -fsS --fail-with-body -X PATCH -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
+              curl -sS --fail-with-body -X PATCH -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
                 --data @- "$api/pulls/$pr" >/dev/null
             echo "Updated $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pulls/$pr"
           else
             url=$(jq -n --arg title "$title" --arg body "$body" --arg head "$BRANCH" --arg base "$BASE" \
               '{$title, $body, $head, $base}' |
-              curl -fsS --fail-with-body -X POST -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
+              curl -sS --fail-with-body -X POST -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
                 --data @- "$api/pulls" | jq -r .html_url)
             echo "Opened $url"
           fi
