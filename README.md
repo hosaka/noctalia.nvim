@@ -70,7 +70,8 @@ It is built on [tokyonight.nvim](https://github.com/folke/tokyonight.nvim) highl
 ## Requirements
 
 - Neovim 0.10 or newer
-- Noctalia 5, with `pkill` (procps) for live reload
+- Noctalia 5
+- `pkill` (procps), only for [live reload](#live-reload)
 
 ## Setup
 
@@ -99,11 +100,23 @@ It is built on [tokyonight.nvim](https://github.com/folke/tokyonight.nvim) highl
    }
    ```
 
-2. Enable **neovim-noctalia** in Noctalia **Settings -> Templates -> Community Templates**. Noctalia renders the palette to `~/.local/state/nvim/noctalia/palette.lua` and signals Neovim, which switches over. From then on, every palette or mode change in Noctalia reaches all running Neovim sessions.
+2. Enable **neovim-palette** in Noctalia **Settings -> Templates -> Community Templates**. Noctalia renders the palette to `~/.local/state/nvim/noctalia/palette.lua`.
 
-3. Check the setup with `:checkhealth noctalia`.
+3. Run `:Noctalia reload` in Neovim to load the palette, or restart Neovim. The community template does not signal Neovim, so do this after each change in Noctalia, or set up [live reload](#live-reload).
 
-Without the community template, register the plugin's own copy of the template with `:Noctalia install`. It writes `~/.config/noctalia/noctalia.nvim.toml`, which Noctalia picks up on its own and `:Noctalia uninstall` removes it. Or put this in any `.toml` file in `~/.config/noctalia/`, with the path to where your plugin manager installed noctalia.nvim:
+4. Check the setup with `:checkhealth noctalia`.
+
+Until Noctalia has rendered a palette, the colorscheme uses tokyonight's own night and day colors.
+
+Don't enable the `lazyvim` community template alongside `noctalia.nvim`: it writes its own `colors/noctalia.lua` into your config, which shadows this plugin. The `neovim` community template (using `RRethy/base16-nvim`) would also fight over the same highlights.
+
+## Live reload
+
+The plugin has its own copy of the template, with a hook that signals Neovim after each render. With it, every palette or mode change in Noctalia reaches all running Neovim sessions using `pkill`.
+
+Register it with `:Noctalia install`. This writes `~/.config/noctalia/noctalia.nvim.toml`, which Noctalia picks up on its own, and `:Noctalia uninstall` removes it. If the community template is enabled, the command does nothing: disable the community template first, or run `:Noctalia install!`.
+
+You can also put this in any `.toml` file in `~/.config/noctalia/`, with the path to where your plugin manager installed noctalia.nvim:
 
 ```toml
 [theme.templates.user.noctalia-nvim]
@@ -112,9 +125,7 @@ output_path = '$XDG_STATE_HOME/nvim/noctalia/palette.lua'
 post_hook = 'pkill -SIGUSR1 -x nvim || true'
 ```
 
-Until Noctalia has rendered a palette, the colorscheme uses tokyonight's own night and day colors.
-
-Don't enable the `lazyvim` community template alongside `noctalia.nvim`: it writes its own `colors/noctalia.lua` into your config, which shadows this plugin. The `neovim` community template (using `RRethy/base16-nvim`) would also fight over the same highlights.
+The hook sends SIGUSR1 to every `nvim` process you own. noctalia.nvim reloads the palette in the sessions where it is the active colorscheme. If you have other SIGUSR1 handlers in neovim they will also be triggered.
 
 ## Configuration
 
@@ -127,7 +138,7 @@ require("noctalia").setup({
   -- Set 'background' whenever Noctalia switches between dark and light.
   -- `:set background=light` still works until Noctalia next switch.
   follow_mode = true,
-  -- Reload when Noctalia template hook sends SIGUSR1.
+  -- Reload on SIGUSR1, which the `:Noctalia install` template hook sends (see Live reload).
   live_reload = true,
   -- Minimum contrast for text. Colors below it are darkened or lightened until they reach it.
   -- 0 keeps tokyonight.nvim exact colors with the Tokyo-Night palette from Noctalia.

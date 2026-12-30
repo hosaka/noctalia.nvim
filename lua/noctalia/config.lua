@@ -16,7 +16,8 @@ M.defaults = {
   -- Follow Noctalia's dark/light mode by setting 'background' whenever it
   -- changes. `:set background=...` still works until Noctalia's next switch.
   follow_mode = true,
-  -- Reload when Noctalia signals SIGUSR1 after rewriting the palette.
+  -- Reload on SIGUSR1, which the `:Noctalia install` template hook sends after
+  -- Noctalia rewrites the palette. The community template sends no signal.
   live_reload = true,
   -- Minimum WCAG contrast for text: syntax colors against the editor and popup
   -- backgrounds, and any highlight's text against its own background (inline

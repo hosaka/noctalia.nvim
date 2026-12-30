@@ -259,10 +259,13 @@ test("detects the community template, from Settings or the config files", functi
   local Util = require("noctalia.util")
   local config_toml = noctalia.noctalia_config_dir() .. "/config.toml"
   local settings_toml = noctalia.noctalia_state_dir() .. "/settings.toml"
-  Util.write(config_toml, "[theme.templates]\ncommunity_ids = [\n  'bat',\n  \"neovim-noctalia\",\n]\n")
-  eq(vim.tbl_contains(noctalia.community_templates(), "neovim-noctalia"), true, "from config.toml")
+  Util.write(config_toml, "[theme.templates]\ncommunity_ids = [\n  'bat',\n  \"neovim-palette\",\n]\n")
+  eq(vim.tbl_contains(noctalia.community_templates(), "neovim-palette"), true, "from config.toml")
   local ok, msg = noctalia.install({ path = tmp .. "/unused.toml" })
   assert(ok and msg:find("not needed") and not vim.uv.fs_stat(tmp .. "/unused.toml"), msg)
+  ok, msg = noctalia.install({ path = tmp .. "/forced.toml", force = true })
+  assert(ok and vim.uv.fs_stat(tmp .. "/forced.toml"), msg)
+  os.remove(tmp .. "/forced.toml")
 
   Util.write(settings_toml, '    [theme.templates]\n    community_ids = [ "lazyvim", "bat" ]\n')
   eq(vim.deep_equal(noctalia.community_templates(), { "lazyvim", "bat" }), true, "Settings override")
@@ -271,18 +274,41 @@ test("detects the community template, from Settings or the config files", functi
   eq(#noctalia.community_templates(), 0, "none")
 end)
 
-test("checkhealth runs", function()
-  noctalia.setup({ palette_path = fixtures .. "/tokyo-night.lua", cache = false })
-  vim.cmd.colorscheme("noctalia")
+local function checkhealth()
   vim.cmd("checkhealth noctalia")
   local buf = vim.api.nvim_get_current_buf()
   vim.wait(3000, function()
     return vim.api.nvim_buf_line_count(buf) > 1
   end, 10)
   local text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+  vim.cmd("bwipeout!")
+  return text
+end
+
+test("checkhealth runs", function()
+  noctalia.setup({ palette_path = fixtures .. "/tokyo-night.lua", cache = false })
+  vim.cmd.colorscheme("noctalia")
+  local text = checkhealth()
   assert(text:find("noctalia.nvim", 1, true), text)
   assert(not text:find("Failed to run healthcheck", 1, true), text)
-  vim.cmd("bwipeout!")
+end)
+
+test("checkhealth reports live reload only with the plugin's own template", function()
+  local Util = require("noctalia.util")
+  local config_toml = noctalia.noctalia_config_dir() .. "/config.toml"
+  Util.write(config_toml, '[theme.templates]\ncommunity_ids = [ "neovim-palette" ]\n')
+  local text = checkhealth()
+  assert(text:find("no live reload", 1, true), text)
+
+  local ok, msg = noctalia.install({ force = true })
+  assert(ok, msg)
+  text = checkhealth()
+  assert(not text:find("no live reload", 1, true), text)
+  assert(text:find("live reload on SIGUSR1", 1, true) or text:find("`pkill` not found", 1, true), text)
+
+  ok, msg = noctalia.uninstall()
+  assert(ok, msg)
+  os.remove(config_toml)
 end)
 
 local tokyonight = os.getenv("TOKYONIGHT")

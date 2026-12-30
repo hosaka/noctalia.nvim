@@ -1,7 +1,7 @@
 -- Noctalia palette for noctalia.nvim, rendered by Noctalia on every palette or
 -- mode change: do not edit, it is rewritten. The same file ships as
 -- templates/palette.lua in noctalia.nvim and as palette.lua in the
--- neovim-noctalia community template; keep the two identical.
+-- neovim-palette community template; keep the two identical.
 return {
   mode = "dark",
   dark = {

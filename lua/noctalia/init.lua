@@ -78,7 +78,7 @@ function M.noctalia_config_dir()
 end
 
 --- Id of the Noctalia community template that renders the palette.
-M.community_id = "neovim-noctalia"
+M.community_id = "neovim-palette"
 
 local function xdg_dir(var, fallback)
   local dir = os.getenv(var)
@@ -152,7 +152,9 @@ function M.install(opts)
   opts = opts or {}
   local path = opts.path or (M.noctalia_config_dir() .. "/noctalia.nvim.toml")
   if not opts.force and vim.tbl_contains(M.community_templates(), M.community_id) then
-    return true, ("not needed: Noctalia's `%s` community template already renders the palette"):format(M.community_id)
+    local msg = "not needed: Noctalia's `%s` community template already renders the palette."
+      .. " For live reload, run `:Noctalia install!`"
+    return true, msg:format(M.community_id)
   end
   local content = M.template_toml()
   local Util = require("noctalia.util")

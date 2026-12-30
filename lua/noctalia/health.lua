@@ -50,7 +50,7 @@ function M.check()
   elseif err == "missing" then
     h.warn(
       ("no palette at %s: using tokyonight's own colors"):format(path),
-      "Enable `Neovim (noctalia.nvim)` in Noctalia Settings -> Templates, or run `:Noctalia install`"
+      "Enable `neovim-palette` in Noctalia Settings -> Templates, or run `:Noctalia install`"
     )
   else
     h.error(("invalid palette at %s: %s"):format(path, err))
@@ -97,12 +97,12 @@ function M.check()
     end
   end
   if user and community then
-    h.info(("%s also renders the palette; `:Noctalia uninstall` removes it"):format(user))
+    h.info(("%s also renders the palette, for live reload; `:Noctalia uninstall` removes it"):format(user))
   elseif user then
     h.ok(("user template registered in %s"):format(user))
   elseif not community then
     h.warn("Noctalia does not render the palette", {
-      "Enable `Neovim (noctalia.nvim)` in Noctalia Settings -> Templates,",
+      "Enable `neovim-palette` in Noctalia Settings -> Templates,",
       "or run `:Noctalia install` to add this to " .. dir .. ":",
       noctalia.template_toml(),
     })
@@ -117,14 +117,20 @@ function M.check()
     end
   end
 
-  if opts.live_reload then
-    if vim.fn.executable("pkill") == 1 then
-      h.ok("live reload on SIGUSR1 (`pkill` found)")
-    else
-      h.warn("`pkill` not found: Noctalia's post_hook cannot signal Neovim", "Install procps")
-    end
-  else
+  if not opts.live_reload then
     h.info("live reload is disabled (`live_reload = false`)")
+  elseif not user then
+    -- Only the plugin's own template has the hook that signals Neovim.
+    if community then
+      h.info(
+        "no live reload: the community template does not signal Neovim."
+          .. " Run `:Noctalia reload` after a palette or mode change, or `:Noctalia install!` for live reload"
+      )
+    end
+  elseif vim.fn.executable("pkill") == 1 then
+    h.ok("live reload on SIGUSR1 (`pkill` found)")
+  else
+    h.warn("`pkill` not found: Noctalia's post_hook cannot signal Neovim", "Install procps")
   end
 end
 
