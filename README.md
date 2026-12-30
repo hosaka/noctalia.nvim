@@ -112,18 +112,19 @@ Don't enable the `lazyvim` community template alongside `noctalia.nvim`: it writ
 
 ## Live reload
 
-The plugin has its own copy of the template, with a hook that signals Neovim after each render. With it, every palette or mode change in Noctalia reaches all running Neovim sessions using `pkill`.
+Run `:Noctalia install` to set up live reload. With it, every palette or mode change in Noctalia reaches all running Neovim sessions using `pkill`.
 
-Register it with `:Noctalia install`. This writes `~/.config/noctalia/noctalia.nvim.toml`, which Noctalia picks up on its own, and `:Noctalia uninstall` removes it. If the community template is enabled, the command does nothing: disable the community template first, or run `:Noctalia install!`.
+The command writes `~/.config/noctalia/noctalia.nvim.toml`, which Noctalia picks up on its own, and `:Noctalia uninstall` removes it. The file adds a user template that renders nothing and only has a hook. Noctalia runs the hook after the community template writes the palette.
 
-You can also put this in any `.toml` file in `~/.config/noctalia/`, with the path to where your plugin manager installed noctalia.nvim:
+You can also put this in any `.toml` file in `~/.config/noctalia/`:
 
 ```toml
 [theme.templates.user.noctalia-nvim]
-input_path = '~/.local/share/nvim/site/pack/core/opt/noctalia.nvim/templates/palette.lua'
-output_path = '$XDG_STATE_HOME/nvim/noctalia/palette.lua'
+input_path = '$XDG_STATE_HOME/noctalia/community-templates/neovim-palette/palette.lua'
 post_hook = 'pkill -SIGUSR1 -x nvim || true'
 ```
+
+The entry has no `output_path`, so Noctalia renders nothing for it. The `input_path` line must stay, because Noctalia ignores an entry without one.
 
 The hook sends SIGUSR1 to every `nvim` process you own. noctalia.nvim reloads the palette in the sessions where it is the active colorscheme. If you have other SIGUSR1 handlers in neovim they will also be triggered.
 
@@ -167,7 +168,7 @@ require("noctalia").setup({
 
 Themes for lualine (`theme = "noctalia"`), barbecue and lightline follow the active palette too.
 
-With `NVIM_APPNAME` set, Neovim state directory differs: run `:Noctalia install`, which writes the right path, or set `palette_path` to match the templated `output_path`.
+With `NVIM_APPNAME` set, Neovim state directory differs: set `palette_path` to the file the community template writes, `vim.fn.expand("~/.local/state/nvim/noctalia/palette.lua")`.
 
 ## Wallpaper palettes
 
@@ -180,7 +181,7 @@ terminal_colors = "standard"
 
 ## How the palette is built
 
-Noctalia renders `templates/palette.lua` into a data file holding every color token for both modes. tokyonight.nvim groups expect its ~30 named colors, this is driven by `lua/noctalia/transfer.lua`:
+Noctalia renders the community template's `palette.lua` (kept here as `templates/palette.lua`) into a data file holding every color token for both modes. tokyonight.nvim groups expect its ~30 named colors, this is driven by `lua/noctalia/transfer.lua`:
 
 - `bg`, `fg` and the six accents come from Noctalia `surface`, `on_surface` and ANSI colors (normal, or bright when the normal color contrast is far from tokyonight).
 - Grays such as `comment`, `fg_dark` and `bg_highlight` sit at the same place on Noctalia background-to-foreground ramp as they do in tokyonight.
@@ -191,7 +192,7 @@ Noctalia renders `templates/palette.lua` into a data file holding every color to
 
 | Command                | Does                                                         |
 | ---------------------- | ------------------------------------------------------------ |
-| `:Noctalia install[!]` | Registers the template with Noctalia (`!` overwrites)        |
+| `:Noctalia install[!]` | Sets up live reload in Noctalia (`!` overwrites)             |
 | `:Noctalia uninstall`  | Removes the file `install` wrote                             |
 | `:Noctalia reload`     | Re-reads the palette and re-applies the colorscheme          |
 

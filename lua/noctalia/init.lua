@@ -128,34 +128,34 @@ function M.community_templates()
   return selected
 end
 
---- The Noctalia user template entry for this plugin, as TOML.
----@param opts? noctalia.Config
-function M.template_toml(opts)
-  local root = require("noctalia.util").root
+--- Id of the Noctalia user template that `install` writes.
+M.user_id = "noctalia-nvim"
+
+--- The Noctalia user template that signals Neovim, as TOML. The community template renders the
+--- palette; this entry has no output, so Noctalia renders nothing for it and runs its hook on
+--- every template application. Noctalia processes user templates after community templates, so
+--- the palette is written before the signal is sent.
+function M.template_toml()
   local lines = {
     "# Written by noctalia.nvim (:Noctalia install).",
-    "# Noctalia renders the Neovim palette on every theme or mode change, then",
-    "# signals running Neovim instances to reload it.",
-    "[theme.templates.user.noctalia-nvim]",
-    ("input_path = '%s/templates/palette.lua'"):format(root),
-    ("output_path = '%s'"):format(require("noctalia.source").path(config.extend(opts))),
+    ("# Noctalia renders the Neovim palette with the `%s` community template."):format(M.community_id),
+    "# This entry then signals running Neovim instances to reload it. It has no",
+    "# output_path, so it renders nothing: input_path is there because Noctalia",
+    "# ignores an entry without one.",
+    ("[theme.templates.user.%s]"):format(M.user_id),
+    ("input_path = '%s/community-templates/%s/palette.lua'"):format(M.noctalia_state_dir(), M.community_id),
     "post_hook = 'pkill -SIGUSR1 -x nvim || true'",
   }
   return table.concat(lines, "\n") .. "\n"
 end
 
---- Registers this plugin's template with Noctalia by writing a TOML file to
---- Noctalia's config directory, which Noctalia picks up on its own.
+--- Sets up live reload by writing a TOML file with the hook-only user template
+--- to Noctalia's config directory, which Noctalia picks up on its own.
 ---@param opts? {path?: string, force?: boolean}
 ---@return boolean ok, string message
 function M.install(opts)
   opts = opts or {}
   local path = opts.path or (M.noctalia_config_dir() .. "/noctalia.nvim.toml")
-  if not opts.force and vim.tbl_contains(M.community_templates(), M.community_id) then
-    local msg = "not needed: Noctalia's `%s` community template already renders the palette."
-      .. " For live reload, run `:Noctalia install!`"
-    return true, msg:format(M.community_id)
-  end
   local content = M.template_toml()
   local Util = require("noctalia.util")
   local ok, current = pcall(Util.read, path)
@@ -169,7 +169,11 @@ function M.install(opts)
   if not written then
     return false, tostring(err)
   end
-  return true, "wrote " .. path .. "; Noctalia will render the palette and signal Neovim"
+  local msg = "wrote " .. path .. "; Noctalia will signal Neovim after it renders the palette"
+  if not vim.tbl_contains(M.community_templates(), M.community_id) then
+    msg = ("%s. Now enable the `%s` community template in Noctalia Settings -> Templates"):format(msg, M.community_id)
+  end
+  return true, msg
 end
 
 --- Removes the TOML file written by `install`.
@@ -203,7 +207,7 @@ function M.commands()
   end, {
     nargs = 1,
     bang = true,
-    desc = "noctalia.nvim: install or uninstall the Noctalia template, or reload",
+    desc = "noctalia.nvim: install or uninstall the live reload hook, or reload",
     complete = function()
       return { "install", "uninstall", "reload" }
     end,

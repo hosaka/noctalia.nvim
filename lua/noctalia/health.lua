@@ -50,7 +50,7 @@ function M.check()
   elseif err == "missing" then
     h.warn(
       ("no palette at %s: using tokyonight's own colors"):format(path),
-      "Enable `neovim-palette` in Noctalia Settings -> Templates, or run `:Noctalia install`"
+      "Enable `neovim-palette` in Noctalia Settings -> Templates"
     )
   else
     h.error(("invalid palette at %s: %s"):format(path, err))
@@ -62,6 +62,24 @@ function M.check()
   else
     h.warn("`noctalia` not found in PATH")
   end
+
+  -- First Noctalia config file that contains `needle`, and its text.
+  local dir = noctalia.noctalia_config_dir()
+  local function config_with(needle)
+    if not uv.fs_stat(dir) then
+      return
+    end
+    for name, kind in vim.fs.dir(dir) do
+      if kind == "file" and name:match("%.toml$") then
+        local ok, text = pcall(require("noctalia.util").read, dir .. "/" .. name)
+        if ok and text:find(needle, 1, true) then
+          return dir .. "/" .. name, text
+        end
+      end
+    end
+  end
+  -- A user template set up by hand renders the plugin's own copy of the template.
+  local manual, manual_text = config_with(vim.fs.normalize(root .. "/templates/palette.lua"))
 
   local enabled = noctalia.community_templates()
   local community = vim.tbl_contains(enabled, noctalia.community_id)
@@ -81,31 +99,13 @@ function M.check()
         ("Set `palette_path = %q` in setup()"):format(noctalia.community_palette_path())
       )
     end
-  end
-
-  local dir, user = noctalia.noctalia_config_dir(), nil
-  local template = vim.fs.normalize(root .. "/templates/palette.lua")
-  if uv.fs_stat(dir) then
-    for name, kind in vim.fs.dir(dir) do
-      if kind == "file" and name:match("%.toml$") then
-        local ok, text = pcall(require("noctalia.util").read, dir .. "/" .. name)
-        if ok and text:find(template, 1, true) then
-          user = dir .. "/" .. name
-          break
-        end
-      end
+    if manual then
+      h.info(("%s renders the palette too"):format(manual))
     end
-  end
-  if user and community then
-    h.info(("%s also renders the palette, for live reload; `:Noctalia uninstall` removes it"):format(user))
-  elseif user then
-    h.ok(("user template registered in %s"):format(user))
-  elseif not community then
-    h.warn("Noctalia does not render the palette", {
-      "Enable `neovim-palette` in Noctalia Settings -> Templates,",
-      "or run `:Noctalia install` to add this to " .. dir .. ":",
-      noctalia.template_toml(),
-    })
+  elseif manual then
+    h.ok(("%s renders the palette"):format(manual))
+  else
+    h.warn("Noctalia does not render the palette", "Enable `neovim-palette` in Noctalia Settings -> Templates")
   end
 
   for _, id in ipairs({ "neovim", "lazyvim" }) do
@@ -117,18 +117,22 @@ function M.check()
     end
   end
 
+  -- The community template sends no signal: the user template from `:Noctalia install` does,
+  -- and so can a user template set up by hand.
+  local hook = config_with(("[theme.templates.user.%s]"):format(noctalia.user_id))
+  if not hook and manual_text and manual_text:find("SIGUSR1", 1, true) then
+    hook = manual
+  end
+
   if not opts.live_reload then
     h.info("live reload is disabled (`live_reload = false`)")
-  elseif not user then
-    -- Only the plugin's own template has the hook that signals Neovim.
-    if community then
-      h.info(
-        "no live reload: the community template does not signal Neovim."
-          .. " Run `:Noctalia reload` after a palette or mode change, or `:Noctalia install!` for live reload"
-      )
-    end
+  elseif not hook then
+    h.info(
+      "no live reload: run `:Noctalia install` to have Noctalia signal Neovim,"
+        .. " or `:Noctalia reload` after each palette or mode change"
+    )
   elseif vim.fn.executable("pkill") == 1 then
-    h.ok("live reload on SIGUSR1 (`pkill` found)")
+    h.ok(("live reload on SIGUSR1 (hook in %s, `pkill` found)"):format(hook))
   else
     h.warn("`pkill` not found: Noctalia's post_hook cannot signal Neovim", "Install procps")
   end

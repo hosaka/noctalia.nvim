@@ -237,13 +237,17 @@ test("lualine, barbecue and lightline themes build", function()
   assert(require("lightline.colorscheme.noctalia").normal, "lightline")
 end)
 
-test("install registers the template with Noctalia and refuses to clobber", function()
+test("install writes a hook-only user template and refuses to clobber", function()
   local path = tmp .. "/noctalia/noctalia.nvim.toml"
   local ok, msg = noctalia.install({ path = path })
   assert(ok, msg)
   local text = require("noctalia.util").read(path)
-  assert(text:find(root .. "/templates/palette.lua", 1, true), text)
   assert(text:find("[theme.templates.user.noctalia-nvim]", 1, true), text)
+  assert(text:find("post_hook = 'pkill -SIGUSR1 -x nvim || true'", 1, true), text)
+  local cached = noctalia.noctalia_state_dir() .. "/community-templates/neovim-palette/palette.lua"
+  assert(text:find("input_path = '" .. cached .. "'", 1, true), text)
+  -- Without an output Noctalia renders nothing for the entry and runs its hook on every application.
+  assert(not text:find("\noutput_path", 1, true), text)
   ok, msg = noctalia.install({ path = path })
   assert(ok and msg:find("up to date"), msg)
   require("noctalia.util").write(path, "# mine\n")
@@ -261,17 +265,24 @@ test("detects the community template, from Settings or the config files", functi
   local settings_toml = noctalia.noctalia_state_dir() .. "/settings.toml"
   Util.write(config_toml, "[theme.templates]\ncommunity_ids = [\n  'bat',\n  \"neovim-palette\",\n]\n")
   eq(vim.tbl_contains(noctalia.community_templates(), "neovim-palette"), true, "from config.toml")
-  local ok, msg = noctalia.install({ path = tmp .. "/unused.toml" })
-  assert(ok and msg:find("not needed") and not vim.uv.fs_stat(tmp .. "/unused.toml"), msg)
-  ok, msg = noctalia.install({ path = tmp .. "/forced.toml", force = true })
-  assert(ok and vim.uv.fs_stat(tmp .. "/forced.toml"), msg)
-  os.remove(tmp .. "/forced.toml")
+  local ok, msg = noctalia.install({ path = tmp .. "/hook.toml" })
+  assert(ok and vim.uv.fs_stat(tmp .. "/hook.toml"), msg)
+  assert(not msg:find("enable", 1, true), msg)
+  os.remove(tmp .. "/hook.toml")
 
   Util.write(settings_toml, '    [theme.templates]\n    community_ids = [ "lazyvim", "bat" ]\n')
   eq(vim.deep_equal(noctalia.community_templates(), { "lazyvim", "bat" }), true, "Settings override")
   os.remove(settings_toml)
   os.remove(config_toml)
   eq(#noctalia.community_templates(), 0, "none")
+end)
+
+test("install says to enable the community template when it is not enabled", function()
+  local path = tmp .. "/hook.toml"
+  local ok, msg = noctalia.install({ path = path })
+  assert(ok and vim.uv.fs_stat(path), msg)
+  assert(msg:find("enable the `neovim-palette` community template", 1, true), msg)
+  os.remove(path)
 end)
 
 local function checkhealth()
@@ -293,14 +304,14 @@ test("checkhealth runs", function()
   assert(not text:find("Failed to run healthcheck", 1, true), text)
 end)
 
-test("checkhealth reports live reload only with the plugin's own template", function()
+test("checkhealth reports live reload only with the install hook", function()
   local Util = require("noctalia.util")
   local config_toml = noctalia.noctalia_config_dir() .. "/config.toml"
   Util.write(config_toml, '[theme.templates]\ncommunity_ids = [ "neovim-palette" ]\n')
   local text = checkhealth()
   assert(text:find("no live reload", 1, true), text)
 
-  local ok, msg = noctalia.install({ force = true })
+  local ok, msg = noctalia.install()
   assert(ok, msg)
   text = checkhealth()
   assert(not text:find("no live reload", 1, true), text)
@@ -309,6 +320,24 @@ test("checkhealth reports live reload only with the plugin's own template", func
   ok, msg = noctalia.uninstall()
   assert(ok, msg)
   os.remove(config_toml)
+  text = checkhealth()
+  assert(text:find("Noctalia does not render the palette", 1, true), text)
+  assert(text:find("Enable `neovim-palette`", 1, true) and not text:find("templates.user", 1, true), text)
+end)
+
+test("checkhealth accepts a manual user template that renders templates/palette.lua", function()
+  local manual = noctalia.noctalia_config_dir() .. "/manual.toml"
+  require("noctalia.util").write(manual, table.concat({
+    "[theme.templates.user.my-nvim]",
+    ("input_path = '%s/templates/palette.lua'"):format(root),
+    "output_path = '$XDG_STATE_HOME/nvim/noctalia/palette.lua'",
+    "post_hook = 'pkill -SIGUSR1 -x nvim || true'",
+  }, "\n") .. "\n")
+  local text = checkhealth()
+  os.remove(manual)
+  assert(not text:find("Noctalia does not render the palette", 1, true), text)
+  assert(text:find("manual.toml renders the palette", 1, true), text)
+  assert(not text:find("no live reload", 1, true), text)
 end)
 
 local tokyonight = os.getenv("TOKYONIGHT")
