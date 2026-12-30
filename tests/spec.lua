@@ -259,6 +259,22 @@ test("install writes a hook-only user template and refuses to clobber", function
   assert(ok and not vim.uv.fs_stat(path), msg)
 end)
 
+test("finds Noctalia's directories under NOCTALIA_*_HOME, then under the XDG ones", function()
+  local config_home, state_home = vim.env.NOCTALIA_CONFIG_HOME, vim.env.NOCTALIA_STATE_HOME
+  -- Like the XDG variables, these name a home root that holds a `noctalia` directory.
+  vim.env.NOCTALIA_CONFIG_HOME = "/profile/config"
+  vim.env.NOCTALIA_STATE_HOME = "/profile/state"
+  local config_dir, state_dir = noctalia.noctalia_config_dir(), noctalia.noctalia_state_dir()
+  vim.env.NOCTALIA_CONFIG_HOME, vim.env.NOCTALIA_STATE_HOME = nil, nil
+  local xdg_config_dir, xdg_state_dir = noctalia.noctalia_config_dir(), noctalia.noctalia_state_dir()
+  vim.env.NOCTALIA_CONFIG_HOME, vim.env.NOCTALIA_STATE_HOME = config_home, state_home
+
+  eq(config_dir, "/profile/config/noctalia", "NOCTALIA_CONFIG_HOME")
+  eq(state_dir, "/profile/state/noctalia", "NOCTALIA_STATE_HOME")
+  eq(xdg_config_dir, vim.fs.normalize(vim.env.XDG_CONFIG_HOME .. "/noctalia"), "XDG_CONFIG_HOME")
+  eq(xdg_state_dir, vim.fs.normalize(vim.env.XDG_STATE_HOME .. "/noctalia"), "XDG_STATE_HOME")
+end)
+
 test("detects the community template, from Settings or the config files", function()
   local Util = require("noctalia.util")
   local config_toml = noctalia.noctalia_config_dir() .. "/config.toml"

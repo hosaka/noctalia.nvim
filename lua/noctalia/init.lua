@@ -67,27 +67,32 @@ function M.autocmds(opts)
   end
 end
 
---- Noctalia's config directory.
-function M.noctalia_config_dir()
-  local dir = os.getenv("NOCTALIA_CONFIG_HOME")
-  if not dir or dir == "" then
-    local xdg = os.getenv("XDG_CONFIG_HOME")
-    dir = ((xdg and xdg ~= "") and xdg or vim.fn.expand("~/.config")) .. "/noctalia"
-  end
-  return vim.fs.normalize(dir)
-end
-
---- Id of the Noctalia community template that renders the palette.
-M.community_id = "neovim-palette"
-
 local function xdg_dir(var, fallback)
   local dir = os.getenv(var)
   return (dir and dir ~= "") and dir or vim.fn.expand(fallback)
 end
 
+--- Noctalia's own directory of one kind ("CONFIG" or "STATE"). `NOCTALIA_<kind>_HOME` wins
+--- over `XDG_<kind>_HOME`; both name a home root that holds a `noctalia` directory.
+local function noctalia_dir(kind, fallback)
+  local home = os.getenv("NOCTALIA_" .. kind .. "_HOME")
+  if not home or home == "" then
+    home = xdg_dir("XDG_" .. kind .. "_HOME", fallback)
+  end
+  return vim.fs.normalize(home .. "/noctalia")
+end
+
+--- Noctalia's config directory.
+function M.noctalia_config_dir()
+  return noctalia_dir("CONFIG", "~/.config")
+end
+
+--- Id of the Noctalia community template that renders the palette.
+M.community_id = "neovim-palette"
+
 --- Noctalia's state directory, holding the Settings window's choices and the community template cache.
 function M.noctalia_state_dir()
-  return vim.fs.normalize(xdg_dir("XDG_STATE_HOME", "~/.local/state") .. "/noctalia")
+  return noctalia_dir("STATE", "~/.local/state")
 end
 
 --- Where the community template writes the palette.
