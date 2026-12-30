@@ -114,12 +114,12 @@ Don't enable the `lazyvim` community template alongside `noctalia.nvim`: it writ
 
 Run `:Noctalia install` to set up live reload. With it, every palette or mode change in Noctalia reaches all running Neovim sessions using `pkill`.
 
-The command writes `~/.config/noctalia/noctalia.nvim.toml`, which Noctalia picks up on its own, and `:Noctalia uninstall` removes it. The file adds a user template that renders nothing and only has a hook. Noctalia runs the hook after the community template writes the palette.
+The command writes `~/.config/noctalia/neovim-palette.toml`, which Noctalia picks up on its own, and `:Noctalia uninstall` removes it. The file adds a user template that renders nothing and only has a hook. Noctalia runs the hook after the community template writes the palette.
 
 You can also put this in any `.toml` file in `~/.config/noctalia/`:
 
 ```toml
-[theme.templates.user.noctalia-nvim]
+[theme.templates.user.neovim-palette]
 input_path = '$XDG_STATE_HOME/noctalia/community-templates/neovim-palette/palette.lua'
 post_hook = 'pkill -SIGUSR1 -x nvim || true'
 ```

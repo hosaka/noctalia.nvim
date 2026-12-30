@@ -128,8 +128,14 @@ function M.community_templates()
   return selected
 end
 
---- Id of the Noctalia user template that `install` writes.
-M.user_id = "noctalia-nvim"
+--- Id of the Noctalia user template that `install` writes. It matches the community template's
+--- id: Noctalia keeps user and community templates apart, so the two do not collide.
+M.user_id = M.community_id
+
+--- The file `install` writes, in Noctalia's config directory.
+function M.install_path()
+  return M.noctalia_config_dir() .. "/" .. M.user_id .. ".toml"
+end
 
 --- The Noctalia user template that signals Neovim, as TOML. The community template renders the
 --- palette; this entry has no output, so Noctalia renders nothing for it and runs its hook on
@@ -155,7 +161,7 @@ end
 ---@return boolean ok, string message
 function M.install(opts)
   opts = opts or {}
-  local path = opts.path or (M.noctalia_config_dir() .. "/noctalia.nvim.toml")
+  local path = opts.path or M.install_path()
   local content = M.template_toml()
   local Util = require("noctalia.util")
   local ok, current = pcall(Util.read, path)
@@ -180,7 +186,7 @@ end
 ---@param opts? {path?: string}
 ---@return boolean ok, string message
 function M.uninstall(opts)
-  local path = (opts and opts.path) or (M.noctalia_config_dir() .. "/noctalia.nvim.toml")
+  local path = (opts and opts.path) or M.install_path()
   if not (vim.uv or vim.loop).fs_stat(path) then
     return true, path .. " does not exist"
   end

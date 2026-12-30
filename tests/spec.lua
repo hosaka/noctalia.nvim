@@ -238,11 +238,11 @@ test("lualine, barbecue and lightline themes build", function()
 end)
 
 test("install writes a hook-only user template and refuses to clobber", function()
-  local path = tmp .. "/noctalia/noctalia.nvim.toml"
+  local path = tmp .. "/noctalia/neovim-palette.toml"
   local ok, msg = noctalia.install({ path = path })
   assert(ok, msg)
   local text = require("noctalia.util").read(path)
-  assert(text:find("[theme.templates.user.noctalia-nvim]", 1, true), text)
+  assert(text:find("[theme.templates.user.neovim-palette]", 1, true), text)
   assert(text:find("post_hook = 'pkill -SIGUSR1 -x nvim || true'", 1, true), text)
   local cached = noctalia.noctalia_state_dir() .. "/community-templates/neovim-palette/palette.lua"
   assert(text:find("input_path = '" .. cached .. "'", 1, true), text)
@@ -283,6 +283,14 @@ test("install says to enable the community template when it is not enabled", fun
   assert(ok and vim.uv.fs_stat(path), msg)
   assert(msg:find("enable the `neovim-palette` community template", 1, true), msg)
   os.remove(path)
+end)
+
+test("install writes neovim-palette.toml to Noctalia's config directory by default", function()
+  local path = noctalia.noctalia_config_dir() .. "/neovim-palette.toml"
+  local ok, msg = noctalia.install()
+  assert(ok and vim.uv.fs_stat(path), msg)
+  ok, msg = noctalia.uninstall()
+  assert(ok and not vim.uv.fs_stat(path), msg)
 end)
 
 local function checkhealth()
